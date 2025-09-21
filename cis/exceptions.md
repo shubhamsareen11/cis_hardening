@@ -1,0 +1,44 @@
+## Utility Server Exceptions
+This script includes **utility server exceptions** that relax certain CIS recommendations for operational flexibility while maintaining core security. These exceptions are clearly marked in the script with `# UTILITY SERVER EXCEPTION` comments.
+
+### Firewall Exceptions
+- **Additional egress ports**: SMTP (25, 587, 465), IMAPS (993), POP3S (995), Git SSH (9418), FTP (20, 21), web ports (8080, 8443), databases (MySQL 3306, PostgreSQL 5432, Redis 6379, Memcached 11211)
+- **Rationale**: Utility servers often need to connect to external services for email, version control, file transfers, and database operations
+
+### SSH Configuration Exceptions
+- **AddressFamily**: Changed from `inet` to `any` (supports both IPv4 and IPv6)
+- **MaxSessions**: Increased from 10 to 20 for multiple concurrent connections
+- **Forwarding**: Enabled `AllowAgentForwarding` and `AllowTcpForwarding` for remote operations
+- **Rationale**: Utility servers often require SSH tunneling and multiple concurrent sessions
+
+### Service Exceptions
+- **Commented out disabling** of: `apache2`, `dovecot`, `smbd`, `squid`, `snmpd`, `rsync`
+- **Rationale**: These services may be required for web interfaces, mail, file sharing, monitoring, and backups
+
+### Password Policy Relaxation
+- **minlen**: Reduced from 14 to 8 characters
+- **minclass**: Reduced from 4 to 2 character types
+- **maxrepeat**: Increased from 2 to 3 consecutive characters
+- **difok**: Reduced from 8 to 4 different characters from previous password
+- **Rationale**: Utility accounts often need simpler passwords for automation and service accounts
+
+### Network Parameter Exceptions
+- **IPv6 Router Advertisements**: Enabled (`accept_ra = 1`)
+- **IP Forwarding**: Commented option to enable if acting as router/gateway
+- **Rationale**: Utility servers may need IPv6 connectivity and routing capabilities
+
+### Audit Rules Exceptions
+- **File access monitoring**: Commented out for performance
+- **Rationale**: Reduces audit log volume and system overhead for performance-critical utility servers
+
+### Journald Storage Exceptions
+- **SystemMaxUse**: Reduced from 1G to 500M
+- **SystemKeepFree**: Reduced from 2G to 1G
+- **MaxRetentionSec**: Reduced from 1month to 1week
+- **MaxFileSec**: Reduced from 1week to 3days
+- **Rationale**: Storage-constrained utility servers need more conservative log retention
+
+### AIDE Exceptions
+- **Database initialization**: Commented out by default
+- **Check frequency**: Changed from daily to weekly
+- **Rationale**: File integrity monitoring can be resource-intensive; weekly checks provide balance
