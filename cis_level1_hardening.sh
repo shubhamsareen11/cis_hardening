@@ -340,6 +340,8 @@ net.ipv6.conf.all.accept_ra = 1
 net.ipv6.conf.default.accept_ra = 1
 net.ipv6.conf.all.accept_redirects = 0
 net.ipv6.conf.default.accept_redirects = 0
+net.ipv6.conf.all.accept_source_route = 0
+net.ipv6.conf.default.accept_source_route = 0
 ## IPv6 remains enabled; do not disable globally by default
 EOF
     
@@ -361,7 +363,7 @@ configure_firewall() {
     
     # Set default policies
     ufw default deny incoming
-    ufw default deny outgoing
+    ufw default allow outgoing # AWS Hypervisor ARP requests
     ufw default deny routed
 
     # Allow essential outgoing connections
@@ -370,6 +372,7 @@ configure_firewall() {
     ufw allow out 80/tcp # HTTP
     ufw allow out 443/tcp # HTTPS
     ufw allow out 123/udp # NTP
+    ufw allow out 67/udp # DHCP client (required on EC2)
 
     # UTILITY SERVER EXCEPTIONS - Additional egress ports for utility operations
     ufw allow out 25/tcp    # SMTP (email sending)
@@ -393,6 +396,9 @@ configure_firewall() {
 
     # Allow traffic to OpenObserve UI
     ufw allow in 5080/tcp
+
+    # Allow DHCP server (required on EC2)
+    ufw allow in 68/udp
     
     # Enable UFW
     ufw --force enable
@@ -593,7 +599,8 @@ MaxAuthTries 4
 MaxSessions 20
 PubkeyAuthentication yes
 AuthorizedKeysFile .ssh/authorized_keys
-PasswordAuthentication no
+# EC2 COMPATIBILITY - Allow password auth for initial setup, disable after key setup
+PasswordAuthentication yes
 PermitEmptyPasswords no
 ChallengeResponseAuthentication no
 UsePAM yes
@@ -666,8 +673,8 @@ EOF
     chmod 644 /etc/ssh/sshd_config
     chmod 644 /etc/issue.net
     
-    # Restart SSH service
-    systemctl restart sshd
+    # Restart SSH service (Ubuntu uses 'ssh' unit)
+    systemctl restart ssh
 
     log "SSH configuration completed"
 }
@@ -937,7 +944,7 @@ final_configuration() {
     # Restart essential services
     systemctl restart rsyslog
     systemctl restart auditd
-    systemctl restart sshd
+    systemctl restart ssh
 
     log "Final configuration completed"
 }

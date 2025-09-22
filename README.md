@@ -21,6 +21,8 @@ To customize these exceptions:
 
 ## Usage
 ```bash
+sudo chmod 700 cis_level1_hardening.sh
+sudo chown root:root cis_level1_hardening.sh
 sudo ./cis_level1_hardening.sh
 ```
 The script will:
