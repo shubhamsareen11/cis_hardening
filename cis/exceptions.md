@@ -29,6 +29,7 @@ This script includes **utility server exceptions** that relax certain CIS recomm
 
 ### Audit Rules Exceptions
 - **File access monitoring**: Commented out for performance
+- **AuditD Admin Space Left Action**: System availability is prioritized over the integrity of the audit trail, so admin_space_left_action is set to `email` instead of `halt`.
 - **Rationale**: Reduces audit log volume and system overhead for performance-critical utility servers
 
 ### Journald Storage Exceptions

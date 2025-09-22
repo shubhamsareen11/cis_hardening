@@ -4,6 +4,7 @@
 # This script implements CIS Level 1 benchmarks for Ubuntu 24.04 LTS
 # Run with sudo privileges: sudo ./cis_level1_hardening.sh
 
+# Run in strict mode by failing immediately and explicitly when an error occurs
 set -euo pipefail
 
 # Colors for output
@@ -301,6 +302,7 @@ fs.suid_dumpable = 0
 kernel.randomize_va_space = 2
 EOF
     
+    # Immediately apply the new kernel parameters from /etc/sysctl.conf without needing to reboot the system
     sysctl -p
     
     log "Process hardening completed"
@@ -312,10 +314,11 @@ configure_network() {
     
     backup_file "/etc/sysctl.conf"
     
+    # Configure persistent network-related kernel settings that are to be applied at boot time
     cat >> /etc/sysctl.conf << 'EOF'
     
 # CIS Hardening - Network Configuration
-# UTILITY SERVER EXCEPTION - Allow IP forwarding if acting as router/gateway
+# UTILITY SERVER EXCEPTION - IP forwarding is currently disabled, but can be allowed if machine needs to act as router/gateway
 net.ipv4.ip_forward = 0
 net.ipv4.conf.all.send_redirects = 0
 net.ipv4.conf.default.send_redirects = 0
@@ -340,6 +343,7 @@ net.ipv6.conf.default.accept_redirects = 0
 ## IPv6 remains enabled; do not disable globally by default
 EOF
     
+    # Immediately apply the new kernel parameters from /etc/sysctl.conf without needing to reboot the system
     sysctl -p
     
     log "Network configuration completed"
@@ -384,8 +388,11 @@ configure_firewall() {
     ufw allow out 6379/tcp  # Redis
     ufw allow out 11211/tcp # Memcached
 
-    # Allow SSH (modify port as needed)
+    # Allow SSH (port can ne modified as needed)
     ufw allow in 22/tcp
+
+    # Allow traffic to OpenObserve UI
+    ufw allow in 5080/tcp
     
     # Enable UFW
     ufw --force enable
@@ -400,9 +407,8 @@ configure_logging() {
     # Configure rsyslog
     backup_file "/etc/rsyslog.conf"
     
-    # Ensure rsyslog is configured to send logs to remote server (optional)
-    # Uncomment and modify the following line to send logs to a remote server
-    # echo "*.* @@logserver.example.com:514" » /etc/rsyslog.conf
+    # rsyslog can be configured to send logs to remote server (optional)
+    # echo "*.* @@logserver.example.com:514" >> /etc/rsyslog.conf
 
     # Configure log file permissions
     chmod 640 /var/log/messages 2>/dev/null || true
@@ -418,7 +424,9 @@ configure_logging() {
     sed -i 's/^max_log_file = .*/max_log_file = 100/' /etc/audit/auditd.conf
     sed -i 's/^max_log_file_action = .*/max_log_file_action = keep_logs/' /etc/audit/auditd.conf
     sed -i 's/space_left_action = .*/space_left_action = email/' /etc/audit/auditd.conf
-    sed -i 's/^admin_space_left_action = .*/admin_space_left_action = halt/' /etc/audit/auditd.conf
+    # sed -i 's/^admin_space_left_action = .*/admin_space_left_action = halt/' /etc/audit/auditd.conf
+    # **Utility Server Exception**: System availability is more important than the integrity of the audit trail, so admin_space_left_action is set to email instead of halt.
+    sed -i 's/^admin_space_left_action = .*/admin_space_left_action = email/' /etc/audit/auditd.conf
     
     # Configure audit rules
     backup_file "/etc/audit/rules.d/audit.rules"
@@ -804,7 +812,7 @@ EOF
     # Configure account lockout
     backup_file "/etc/pam.d/common-auth"
     
-    # Add account lockout policy (pam_faillock replaces deprecated pam_tally2)
+    # Add account lockout policy (using pam_faillock)
     if ! grep -q "pam_faillock.so" /etc/pam.d/common-auth; then
         sed -i '1i auth required pam_faillock.so preauth silent deny=5 unlock_time=900' /etc/pam.d/common-auth
         sed -i '1i auth [default=die] pam_faillock.so authfail deny=5 unlock_time=900' /etc/pam.d/common-auth
