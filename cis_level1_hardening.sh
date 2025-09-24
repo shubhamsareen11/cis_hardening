@@ -235,7 +235,7 @@ configure_sudo() {
         echo 'Defaults logfile="/var/log/sudo.log"' >> /etc/sudoers
     fi
     
-    # Require password for sudo
+    # Disables visual feedback when providing password
     if ! grep -q "Defaults !visiblepw" /etc/sudoers; then
         echo 'Defaults !visiblepw' >> /etc/sudoers
     fi

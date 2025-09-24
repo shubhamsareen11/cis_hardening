@@ -71,7 +71,7 @@ The script will:
 
 8) Sudo Configuration
 - Ensures sudo actions are logged to `/var/log/sudo.log`
-- Keeps secure defaults like `!visiblepw` (password should be required for sudo and no visual feedback like asterisks should be given) and `env_reset` (resets the user's env variables to a safe, minimal set before running a command, to prevent potentially malicious variables from the user's session from influencing the privileged command's execution)
+- Keeps secure defaults like `!visiblepw` (no visual feedback like asterisks should be given to prevent shoulder surfing) and `env_reset` (resets the user's env variables to a safe, minimal set before running a command, to prevent potentially malicious variables from the user's session from influencing the privileged command's execution)
 
 9) AIDE (File Integrity)
 - AIDE is a Host-based Intrusion Detection System (HIDS).
