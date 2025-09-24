@@ -3,9 +3,8 @@
 This repository contains a modular hardening script `cis_level1_hardening.sh` that applies key CIS Level 1 recommendations for Ubuntu 24.04 LTS. It creates backups of modified files and logs all actions for auditing.
 
 ## Important Warnings
-- The firewall defaults to deny all outgoing traffic. You must explicitly allow required egress for your workloads (e.g., package mirrors, APIs).
-- SSH is configured for IPv4 only by default. Adjust if you need IPv6 access.
-- GRUB bootloader gains a password set to a known placeholder. Change it immediately after running.
+- The firewall defaults to deny all ingress traffic except on certai ports. All Egress traffic is allowed by default but there are certain utility ports which have been explicitly enabled for egress traffic as well should default egress traffic be disabled.
+- SSH is configured for both IPv4 and IPv6. Adjust if you need to disable IPv6 access.
 - Some changes (mounts, kernel params) require a reboot to fully take effect.
 
 ### Enabling/Disabling Exceptions
@@ -72,7 +71,7 @@ The script will:
 
 8) Sudo Configuration
 - Ensures sudo actions are logged to `/var/log/sudo.log`
-- Keeps secure defaults like `!visiblepw` (password should be required for sudo and no visual feedback like asterisks should be given) and `env_reset` (resets the user's env variables to a safe, minimal set before running a command, to prevent potentially malicious variables from the user's session from influencing the privileged command's execution)
+- Keeps secure defaults like `!visiblepw` (no visual feedback like asterisks should be given to prevent shoulder surfing) and `env_reset` (resets the user's env variables to a safe, minimal set before running a command, to prevent potentially malicious variables from the user's session from influencing the privileged command's execution)
 
 9) AIDE (File Integrity)
 - AIDE is a Host-based Intrusion Detection System (HIDS).
@@ -198,7 +197,7 @@ The script will:
 21) Final Configuration
 - Updates `mlocate` database (if present). This ensures that the file index is current after all the configuration changes are made by this script.
 - Regenerates SSH host keys for all supported protocols (RSA, ECDSA, ED25519) and sets correct permissions
-- Restarts key services: `rsyslog`, `auditd`, `sshd`
+- Restarts key services: `rsyslog`, `auditd`, `ssh`
 
 ## Backups and Rollback
 - Backups are stored in: `/root/cis_hardening_backup_<timestamp>`
@@ -206,14 +205,12 @@ The script will:
 
 ## Post-Run Checklist
 - Reboot the system to ensure mount and kernel parameters are fully applied
-- Change GRUB password (set by script to a known placeholder)
 - Verify SSH access before ending the session; adjust port and IPv6 settings if required
 - Review and adjust UFW egress rules for your environment (package mirrors, APIs, mail, Git, etc.)
 - **For Utility Servers**: Review commented exceptions and enable/disable as needed for your specific use case
 
 ## Compatibility Notes
-- Service names may vary by flavor; validate presence (e.g., `nfs-server` vs `nfs-kernel-server`)
-- If you require IPv6 SSH access, change `AddressFamily` or add a v6 rule in your firewall
+- If you need to disable IPv6 SSH access, change `AddressFamily` in SSH settings
 
 ## Logs
 - Script log: `/var/log/cis_hardening_<timestamp>.log`

@@ -1,0 +1,66 @@
+# CIS Hardened SSH Configuration
+
+# Protocol and Encryption
+Protocol 2
+Port 22
+# UTILITY SERVER EXCEPTION - Allow both IPv4 and IPv6 for flexibility
+AddressFamily any
+# AddressFamily inet
+
+# Host Keys
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+# Ciphers and MACs
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr
+MACs hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-256,hmac-sha2-512
+KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256
+
+# Authentication
+LoginGraceTime 60
+PermitRootLogin no
+StrictModes yes
+MaxAuthTries 4
+# UTILITY SERVER EXCEPTION - Increase session limit for multiple connections
+MaxSessions 20
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+PasswordAuthentication no
+PermitEmptyPasswords no
+ChallengeResponseAuthentication no
+UsePAM yes
+
+# Disable unused authentication methods
+KerberosAuthentication no
+GSSAPIAuthentication no
+HostbasedAuthentication no
+IgnoreUserKnownHosts yes
+IgnoreRhosts yes
+
+# Network and Connection Settings
+X11Forwarding no
+X11UseLocalhost yes
+PermitTTY yes
+PrintMotd no
+PrintLastLog yes
+TCPKeepAlive yes
+Compression delayed
+ClientAliveInterval 300
+ClientAliveCountMax 2
+UseDNS no
+PidFile /var/run/sshd.pid
+MaxStartups 10:30:100
+PermitTunnel no
+# UTILITY SERVER EXCEPTIONS - Enable forwarding for remote operations
+AllowAgentForwarding yes
+AllowTcpForwarding yes
+GatewayPorts no
+PermitUserEnvironment no
+
+# Logging
+SyslogFacility AUTHPRIV
+LogLevel INFO
+
+# Banner
+Banner /etc/issue.net

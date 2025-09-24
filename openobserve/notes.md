@@ -1,0 +1,67 @@
+# Openobserve Setup
+
+## Update your package list and install prerequisites
+```bash
+sudo apt update
+sudo apt install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+```
+
+## Add Docker's official GPG key
+```bash
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+```
+
+## Add the Docker repository to APT sources
+```bash
+sudo echo "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu "$(. /etc/os-release && echo "$VERSION_CODENAME")" stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+```
+
+## Install Docker Engine, containerd, and Docker Compose
+```bash
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+## Verify Docker installation
+```bash
+sudo docker run hello-world
+```
+
+## Manage Docker as a non-root user
+```bash
+sudo usermod -aG docker $USER
+```
+Note: Log out and log back in for this change to take effect.
+
+## Run Openobserve
+Run the Openobserve installation script and start its docker container
+```bash
+cd /home/ubuntu
+vi zo-docker-run.sh
+sudo chmod 700 zo-docker-run.sh
+sudo ./zo-docker-run.sh
+```
+
+Install the Openobserve OTEL Log Collector
+```bash
+cd /home/ubuntu
+vi zo-install-collector.sh
+sudo chmod 700 zo-install-collector.sh
+sudo ./zo-install-collector.sh
+```
+
+See the running Openobserve docker container
+```
+$ docker ps
+
+CONTAINER ID   IMAGE                            COMMAND          CREATED         STATUS         PORTS                                         NAMES
+d09ea0076cca   openobserve/openobserve:latest   "/openobserve"   3 minutes ago   Up 3 minutes   0.0.0.0:5080->5080/tcp, [::]:5080->5080/tcp   openobserve
+```
+
+Stop and delete the Openobserve docker container
+```bash
+docker stop openobserve
+docker rm openobserve
+```
