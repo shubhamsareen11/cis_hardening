@@ -21,6 +21,9 @@ To customize these exceptions:
 
 ## Usage
 ```bash
+cd /home/ubuntu
+vi cis_level1_hardening.sh
+sudo chmod 700 cis_level1_hardening.sh
 sudo ./cis_level1_hardening.sh
 ```
 The script will:
@@ -52,6 +55,7 @@ The script will:
 4) /var/tmp Handling
 - Bind-mounts `/var/tmp` to `/tmp` for consistent protections
 - Both locations share the same underlying storage and security standards, so any security rules applied to `/tmp` are also enforced on any files written to `/var/tmp`
+- `systemd` mount unit is being used to mount `/var/tmp`
 
 5) /dev/shm Options
 - Ensures that the `/dev/shm` shared memory filesystem is mounted with `noexec,nodev,nosuid` in `/etc/fstab`.
@@ -80,6 +84,10 @@ The script will:
 - Sets a weekly check in `/etc/cron.weekly/aide` instead of daily
 
 10) Bootloader (GRUB)
+- **Utility Server Exception**:
+  - The entire GRUB Bootloader step is skipped on the AWS EC2 instance because it uses a paravirtualized boot process where the hypervisor loads the kernel
+  - This process is designed to protect a physical machine from someone with a keyboard and monitor
+  - In the headless EC2 environment, these settings conflict with the hypervisor's automated boot process, causing the boot to fail silently
 - Creates a GRUB superuser (`root`) and sets a password (placeholder)
 - Runs `update-grub`
   - Action required: Change the GRUB password immediately after hardening
@@ -101,7 +109,10 @@ The script will:
 - Logs martians (packets with impossible or unroutable source addresses)
 - Ignore ICMP Broadcasts to prevent the server from responding to broadcast pings, which stops it from being used as an amplifier in a Smurf DDoS attack
 - Enables TCP SYN cookies to prevent SYN flood attacks, where an attacker could overwhelm a server with connection requests
-- **Utility Server Exception**: IPv6 Router Advertisements are enabled (`accept_ra = 1`) for better connectivity
+- **Utility Server Exception**:
+  - IPv6 Router Advertisements are enabled (`accept_ra = 1`) for better connectivity
+  - Relaxed RP Filter restrictions (`net.ipv4.conf.all.rp_filter = 0`) as in AWS EC2, a legitimate reply from the network (like a DHCP response) might not follow a path that the instance's kernel considers "correct."
+  - The strict `rp_filter` can then incorrectly identify this legitimate traffic as spoofed and drop the packet, preventing the instance from getting its IP address.
 
 13) Uncomplicated Firewall (UFW)
 - Resets to defaults and sets:
@@ -113,9 +124,11 @@ The script will:
   - Lateral movement of malware to other machines in the local network
   - Exfiltrating stolen data to an attacker's machine
 - **Utility Server Exception**: Additional egress ports for email, Git, FTP, web services, and databases
-- Allows SSH ingress on `22/tcp` (adjust as needed)
-- Allows ingress traffic to OpenObserve UI on `5080/tcp`
-
+  - Alows all outgoing traffic required for AWS EC2 Hypervisor ARP requests `default allow outgoing`
+  - Allows SSH ingress on `22/tcp` for login and server maintenance
+  - Allows ingress traffic to OpenObserve UI on `5080/tcp`
+  - Allows DHCP Client egress and ingress traffic required for AWS EC2 on `out 67/udp` and `in 68/udp`
+  
 14) Logging and Auditing
 - Backs up and prepares `rsyslog` for optional remote forwarding (commented example)
 - Sets restrictive permissions on common log files like `var/log/messages`, `var/log/secure` etc. allowing only the root user and members of the adm group to read the logs, preventing regular users from accessing potentially sensitive information.
@@ -175,8 +188,12 @@ The script will:
 - Removes world-writable on files across local filesystem
 
 20) Services
-- Disables (to prevent starting on next boot) and stops (if its currently running) a set of non-essential network services if enabled (e.g., `avahi-daemon`, `cups`, `bind9`, `vsftpd`, etc.)
+- Disables (to prevent starting on next boot), stops (if its currently running) and masks (prevents the service from starting even as a dependency) a set of non-essential network services if enabled (e.g., `avahi-daemon`, `cups`, `bind9`, `vsftpd`, etc.)
 - Ensures essential services start at boot: `auditd`, `rsyslog`, `cron`, `ufw`
+- **Utility Server Exception**:
+  - Skip disabling `dhcpd` on AWS EC2 System.
+  - An EC2 instance must use a DHCP client to request and obtain its private IP address, DNS servers, and routing information from the AWS network.
+  - Disabling the DHCP client on an instance will fail to configure its network at boot, making it unreachable.
 
 21) Final Configuration
 - Updates `mlocate` database (if present). This ensures that the file index is current after all the configuration changes are made by this script.
