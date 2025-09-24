@@ -136,10 +136,26 @@ EOF
 configure_var_tmp() {
     log "Configuring /var/tmp..."
     
-    # Bind mount /var/tmp to /tmp for consistency
-    if ! grep -q "/var/tmp" /etc/fstab; then
-        echo "/tmp /var/tmp none bind 0 0" >> /etc/fstab
-    fi
+    backup_file "/etc/fstab"
+
+    # Create systemd mount unit for /var/tmp
+    cat > /etc/systemd/system/var-tmp.mount << 'EOF'
+[Unit]
+Description=Bind Mount /var/tmp to /tmp
+BindsTo=tmp.mount
+After=tmp.mount
+
+[Mount]
+What=/tmp
+Where=/var/tmp
+Type=none
+Options=bind
+
+[Install]
+WantedBy=local-fs.target
+EOF
+
+    systemctl enable var-tmp.mount
     
     log "/var/tmp configuration completed"
 }
@@ -256,32 +272,33 @@ EOF
     log "AIDE configuration completed"
 }
 
+# UTILITY SERVER EXCEPTION - Skip GRUB Bootloader on AWS EC2 System
 # 10. Configure boot loader
-configure_bootloader() {
-    log "Configuring bootloader security..."
+# configure_bootloader() {
+#     log "Configuring bootloader security..."
     
-    backup_file "/etc/default/grub"
+#     backup_file "/etc/default/grub"
     
-    # Set bootloader password (you should change this)
-    GRUB_PASSWORD_HASH=$(echo -e "password\npassword" | grub-mkpasswd-pbkdf2 | grep "grub.pbkdf2" | cut -d' ' -f7)
+#     # Set bootloader password (you should change this)
+#     GRUB_PASSWORD_HASH=$(echo -e "password\npassword" | grub-mkpasswd-pbkdf2 | grep "grub.pbkdf2" | cut -d' ' -f7)
     
-    # Create grub user configuration
-    cat > /etc/grub.d/01_users << EOF
-#!/bin/sh
-cat << 'GRUB_EOF'
-set superusers="root"
-password_pbkdf2 root $GRUB_PASSWORD_HASH
-GRUB_EOF
-EOF
-    chmod +x /etc/grub.d/01_users
+#     # Create grub user configuration
+#     cat > /etc/grub.d/01_users << EOF
+# #!/bin/sh
+# cat << 'GRUB_EOF'
+# set superusers="root"
+# password_pbkdf2 root $GRUB_PASSWORD_HASH
+# GRUB_EOF
+# EOF
+#     chmod +x /etc/grub.d/01_users
     
-    # Update GRUB configuration
-    update-grub
+#     # Update GRUB configuration
+#     update-grub
     
-    warn "GRUB bootloader password set to 'password' - CHANGE THIS IMMEDIATELY!"
+#     warn "GRUB bootloader password set to 'password' - CHANGE THIS IMMEDIATELY!"
     
-    log "Bootloader configuration completed"
-}
+#     log "Bootloader configuration completed"
+# }
 
 # 11. Process Hardening
 configure_process_hardening() {
@@ -332,8 +349,9 @@ net.ipv4.conf.all.log_martians = 1
 net.ipv4.conf.default.log_martians = 1
 net.ipv4.icmp_echo_ignore_broadcasts = 1
 net.ipv4.icmp_ignore_bogus_error_responses = 1
-net.ipv4.conf.all.rp_filter = 1
-net.ipv4.conf.default.rp_filter = 1
+# UTILITY SERVER EXCEPTIONS - Relaxed RP Filter restrictions for AWS EC2
+net.ipv4.conf.all.rp_filter = 0
+net.ipv4.conf.default.rp_filter = 0
 net.ipv4.tcp_syncookies = 1
 # UTILITY SERVER EXCEPTIONS - Relaxed IPv6 restrictions for utility operations
 net.ipv6.conf.all.accept_ra = 1
@@ -599,8 +617,7 @@ MaxAuthTries 4
 MaxSessions 20
 PubkeyAuthentication yes
 AuthorizedKeysFile .ssh/authorized_keys
-# EC2 COMPATIBILITY - Allow password auth for initial setup, disable after key setup
-PasswordAuthentication yes
+PasswordAuthentication no
 PermitEmptyPasswords no
 ChallengeResponseAuthentication no
 UsePAM yes
@@ -892,10 +909,10 @@ configure_services() {
     log "Configuring services..."
     
     # Disable unnecessary services
+    # UTILITY SERVER EXCEPTION - Skip dhcpd on AWS EC2 System
     local services_to_disable=(
         "avahi-daemon"
         "cups"
-        "dhcpcd"
         "slapd"
         "nfs-server"
         "rpcbind"
@@ -910,10 +927,13 @@ configure_services() {
     )
     
     for service in "${services_to_disable[@]}"; do
-        if systemctl is-enabled "$service" 2>/dev/null | grep -q "enabled"; then
-            systemctl disable "$service"
-            systemctl stop "$service"
-            log "Disabled service: $service"
+        # Use systemctl list-units to check if the service exists before trying to disable it
+        if systemctl list-units --full -all | grep -q "$service"; then
+            # Use mask for a more forceful disable, preventing dependency startups
+            systemctl stop "$service" 2>/dev/null || true
+            systemctl disable "$service" 2>/dev/null || true
+            systemctl mask "$service" 2>/dev/null || true
+            log "Masked service: $service"
         fi
     done
     
@@ -965,7 +985,8 @@ main () {
     configure_software_updates
     configure_sudo
     configure_aide
-    configure_bootloader
+    # UTILITY SERVER EXCEPTION - Skip GRUB Bootloader on AWS EC2 System
+    # configure_bootloader
     configure_process_hardening
     configure_network
     configure_firewall
