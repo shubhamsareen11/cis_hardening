@@ -1,35 +1,34 @@
 #!/bin/bash
 
-# Prompt the user to enter admin credentials for Openobserve
-echo "Please enter Admin Email:"
-read -s ADMIN_EMAIL 
-export ZO_ROOT_USER_EMAIL="$ADMIN_EMAIL"
+# --- PART 1: Start OpenObserve ---
 
-echo "Please enter Admin Password:"
-read -s ADMIN_PASSWORD 
-export ZO_ROOT_USER_PASSWORD="$ADMIN_PASSWORD"
+echo "This script will start the OpenObserve container."
 
-mkdir -p ~/openobserve/data
+# Prompt for admin credentials
+echo "Please enter the initial Admin Email for OpenObserve:"
+read -r ADMIN_EMAIL
 
+echo "Please enter the initial Admin Password:"
+read -s ADMIN_PASSWORD
+
+# Create the data directory in a consistent location
+mkdir -p "$HOME/openobserve/data"
+echo "Data directory created at $HOME/openobserve/data"
+
+# Start the container using an absolute path for the data volume
 sudo docker run -d --name openobserve \
--v "$PWD/openobserve/data:/data" \
+-v "$HOME/openobserve/data:/data" \
 -e ZO_DATA_DIR="/data" \
--e ZO_ROOT_USER_EMAIL="$ZO_ROOT_USER_EMAIL" \
--e ZO_ROOT_USER_PASSWORD="$ZO_ROOT_USER_PASSWORD" \
+-e ZO_ROOT_USER_EMAIL="$ADMIN_EMAIL" \
+-e ZO_ROOT_USER_PASSWORD="$ADMIN_PASSWORD" \
 -p 5080:5080 \
 openobserve/openobserve:latest
 
-# Download the installation script for Openobserve log collector
-curl -O https://raw.githubusercontent.com/openobserve/agents/main/linux/install.sh
-chmod +x install.sh
-
-# Prompt the user to enter Openobserve token for installing the collector
-# This will be availanble from the Openobserve UI once the container is up and running and you are able to login
-# http://<SERVER_PUBLIC_IP>:5080/web/ingestion/recommended/linux?org_identifier=default
-echo "Please enter Openobserve token:"
-read -s OPENOBSERVE_TOKEN 
-export ZO_ROOT_USER_TOKEN="$OPENOBSERVE_TOKEN"
-
-# Install the collector
-SERVER_PUBLIC_IP=$(curl ifconfig.me)
-sudo ./install.sh http://${SERVER_PUBLIC_IP}:5080/api/default/ $ZO_ROOT_USER_TOKEN
+echo -e "\n---"
+echo "✅ OpenObserve container is starting."
+echo "Next, please do the following:"
+echo "1. Wait a minute for the service to initialize."
+echo "2. Open your browser and navigate to http://<YOUR_SERVER_IP>:5080"
+echo "3. Log in with the credentials you just provided."
+echo "4. Go to the 'Data Sources' page, select 'Linux', and copy the ingestion token."
+echo "5. Run the second script (install_collector.sh) to install the log agent."

@@ -40,8 +40,18 @@ Run the Openobserve installation script and start its docker container
 ```bash
 cd /home/ubuntu
 vi zo-docker-run.sh
+vi zo-install-collector.sh
 sudo chmod 700 zo-docker-run.sh
+sudo chmod 700 zo-install-collector.sh
 sudo ./zo-docker-run.sh
+```
+
+Install the Openobserve OTEL Log Collector
+```bash
+cd /home/ubuntu
+vi zo-install-collector.sh
+sudo chmod 700 zo-install-collector.sh
+sudo ./zo-install-collector.sh
 ```
 
 See the running Openobserve docker container
