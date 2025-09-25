@@ -52,10 +52,16 @@ sudo chmod 700 zo-install-collector.sh
 sudo ./zo-install-collector.sh
 ```
 
-Change config file ownership for OTEL Log Collector service to user - `openobserve-agent` and restart the service
+- Check for any any errors you are getting in the `otel-collector` service.
+- Change config file ownership for OTEL Log Collector service i.e. `/etc/otel-config.yaml`, to user - `openobserve-agent` and restart the service.
+- Add the user `openobserve-agent` to the groups `systemd-journal` and `adm` so that it has access to the `jounald` and `/var/log/**.log` logs
 ```bash
+sudo systemctl status otel-collector.service
+sudo journalctl -u otel-collector.service
 systemctl show otel-collector.service | grep '^User='
 sudo chown openobserve-agent:openobserve-agent /etc/otel-config.yaml
+sudo usermod -a -G systemd-journal openobserve-agent
+sudo usermod -a -G adm openobserve-agent
 sudo systemctl restart otel-collector.service
 sudo systemctl status otel-collector.service
 ```
