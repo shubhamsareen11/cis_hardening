@@ -5,8 +5,11 @@
 echo "This script will install the OpenObserve log collector."
 
 # Prompt for the server IP/hostname
-echo "Please enter the public IP address or hostname of your OpenObserve server:"
-read -r OPENOBSERVE_HOST
+# echo "Please enter the public IP address or hostname of your OpenObserve server:"
+# read -r OPENOBSERVE_HOST
+
+# For single node implementation, Openobserve is running on the same Ubuntu host where logs need to be ingested from
+OPENOBSERVE_HOST="localhost"
 
 # Prompt for the ingestion token
 echo "Please enter the OpenObserve ingestion token you copied from the UI:"

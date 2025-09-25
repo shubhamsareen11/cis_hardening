@@ -52,6 +52,14 @@ sudo chmod 700 zo-install-collector.sh
 sudo ./zo-install-collector.sh
 ```
 
+Change config file ownership for OTEL Log Collector service to user - `openobserve-agent` and restart the service
+```bash
+systemctl show otel-collector.service | grep '^User='
+sudo chown openobserve-agent:openobserve-agent /etc/otel-config.yaml
+sudo systemctl restart otel-collector.service
+sudo systemctl status otel-collector.service
+```
+
 See the running Openobserve docker container
 ```
 $ docker ps
