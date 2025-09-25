@@ -22,7 +22,7 @@ sudo docker run -d --name openobserve \
 -e ZO_ROOT_USER_EMAIL="$ADMIN_EMAIL" \
 -e ZO_ROOT_USER_PASSWORD="$ADMIN_PASSWORD" \
 -p 5080:5080 \
-openobserve/openobserve:latest
+public.ecr.aws/zinclabs/openobserve:latest
 
 echo -e "\n---"
 echo "✅ OpenObserve container is starting."
